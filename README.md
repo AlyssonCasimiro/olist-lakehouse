@@ -48,4 +48,21 @@ Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row br
 | `orphan_order` | Items that can't match with a order | 0 | None |
 | `bad_time_stamp` | A date string is present but doesn't parse as `yyyy-MM-dd HH:mm:ss` | 0 | None |
 
-Total rows: 112,650 · rows with at least one issue: 383
+Total rows: 112,650 · rows with at least one issue: 0
+
+### silver.products
+- Grain: one row per `product_id`.
+- Source: the cleaned Olist products table from bronze.
+- Data quality: issues found in bronze are flagged, not dropped. Each row carries a `dq_issues` column listing the problems found for that product (empty if none), so downstream layers can decide whether to filter.
+
+#### Data quality results (run of 2026-12-30)
+
+Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row breaking two rules is counted under both.
+
+| Rule | What it checks | Failing rows | Action |
+|---|---|---:|---|
+| `missing_category` | Category is null | 610 | Kept and flagged |
+| `category_not_translated` | Category is not translated | 13 | Kept and flagged |
+| `failed_int_cast` | A value is present but doesn't cast as INT | 4 | Kept and flagged |
+
+Total rows: 32,951 · rows with at least one issue: 627
