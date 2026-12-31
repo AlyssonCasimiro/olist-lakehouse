@@ -65,6 +65,6 @@ Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row br
 | `category_not_translated` | Category is not translated | 13 | Kept and flagged |
 | `failed_int_cast` | A value is present but doesn't cast as INT | 0 | Kept and flagged |
 | `non_positive_measure` | Measure has a negative | 4 | Kept and flagged |
-| `missing_dimensions` | Dimension value is missing in bronze | 610 | Kept and flagged |
+| `missing_dimensions` | Dimension value is missing in bronze | 2 | Kept and flagged |
 
 Total rows: 32,951 · rows with at least one issue: 628
