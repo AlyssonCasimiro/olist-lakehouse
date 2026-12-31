@@ -33,9 +33,9 @@ Total rows: 99,441 · rows with at least one issue: 8
 Known limitation: `failed_timestamp_cast` covers all five date columns in one flag, so it doesn't say which column failed.
 
 ### silver.order_items
-- Grain: one row per `order_id`, `order_item_id`.
+- Grain: one row per (`order_id`, `order_item_id`).
 - Source: the cleaned Olist order_items table from bronze.
-- Data quality: issues found in bronze are flagged, not dropped. Each row carries a `dq_issues` column listing the problems found for that order (empty if none), so downstream layers can decide whether to filter.
+- Data quality: issues found in bronze are flagged, not dropped. Each row carries a `dq_issues` column listing the problems found for that item (empty if none), so downstream layers can decide whether to filter.
 
 #### Data quality results (run of 2026-12-30)
 
@@ -44,7 +44,7 @@ Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row br
 | Rule | What it checks | Failing rows | Action |
 |---|---|---:|---|
 | `non_positive_price` | If price is non positive | 0 | None |
-| `negative_freight` | If freight is negative | 383 | Kept and flagged |
+| `negative_freight` | If freight is negative | 0 | None |
 | `orphan_order` | Items that can't match with a order | 0 | None |
 | `bad_time_stamp` | A date string is present but doesn't parse as `yyyy-MM-dd HH:mm:ss` | 0 | None |
 
