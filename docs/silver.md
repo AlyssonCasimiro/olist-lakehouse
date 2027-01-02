@@ -24,7 +24,7 @@ Known limitation: `failed_timestamp_cast` covers all five date columns in one fl
 A zero in the DQ table only means something if the rule is proven to catch bad values. Each run checks this before writing to silver.
 
 - **Known-bad-input test for `failed_timestamp_cast`:** before the silver write, the notebook runs the same `add_dq_columns` function on 5 test rows: one valid timestamp, an impossible date (`2017-13-45`), text (`not a date`), an empty string and a NULL. The test passes only if exactly the 3 malformed values are flagged. NULL is not flagged, because a missing date is not a failed cast. If the test fails, the notebook stops and nothing is written.
-- **Failure-rate gate for `failed_timestamp_cast`:** before the silver write, the notebook computes the share of rows flagged `failed_timestamp_cast`. If it is 1% or more (`MAX_CAST_FAIL_RATE = 0.01`), the run stops with the rate in the error message and nothing is written, so dashboards keep the last good data. Normal runs have 0% failures, so 1% leaves room for a few odd rows but still catches a format change, which would make almost every date fail. The gate checks this one rule only; other DQ rules flag rows but don't stop the run. Proven by setting the threshold to 0, which stops the run as expected.
+- **Failure-rate gate for `failed_timestamp_cast`:** before the silver write, the notebook computes the share of rows flagged `failed_timestamp_cast`. If it is 1% or more (`gate = 0.01`), the run stops with the rate in the error message and nothing is written, so dashboards keep the last good data. Normal runs have 0% failures, so 1% leaves room for a few odd rows but still catches a format change, which would make almost every date fail. The gate checks this one rule only; other DQ rules flag rows but don't stop the run. Proven by setting the threshold to 0, which stops the run as expected.
 
 ### silver.order_items
 - Grain: one row per (`order_id`, `order_item_id`).
@@ -70,14 +70,12 @@ Untranslated categories (13 rows): `portateis_cozinha_e_preparadores_de_alimento
 ### silver.customers
 - Grain: one row per `customer_id`.
 - Source: the cleaned Olist customers table from bronze.
-- Data quality: issues found in bronze are flagged, not dropped. Each row carries a `dq_issues` column listing the problems found for that product (empty if none), so downstream layers can decide whether to filter.
+- Data quality: issues found in bronze are flagged, not dropped. Each row carries a `dq_issues` column listing the problems found for that customer (empty if none), so downstream layers can decide whether to filter.
 
-#### Data quality results (run of 2026-01-02)
+#### Data quality results (run of 2027-01-02)
 
 Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row breaking two rules is counted under both.
 
- = (~F.col("customer_zip_code_prefix").rlike("^[0-9]{5}$"))
-     = (~F.col("customer_state").isin(BR_STATES))
 
 | Rule | What it checks | Failing rows | Action |
 |---|---|---:|---|
