@@ -10,3 +10,5 @@ Retail analytics platform with an AI assistant, built on Olist data
 
 ## Layer Plan 
 bronze → silver → gold → semantic → AI
+
+Table details and data quality: [docs/silver.md](docs/silver.md)

@@ -20,11 +20,14 @@ Total rows: 99,441 · rows with at least one issue: 8
 Known limitation: `failed_timestamp_cast` covers all five date columns in one flag, so it doesn't say which column failed.
 
 #### Tests and gates
+- **Test:** 6 known inputs must flag exactly the bad zip (2) and bad state (1) rows; messy `" sp "` must pass after cleaning; NULLs are not flagged.
+- **Dedupe test:** for the same `customer_id`, the latest `_ingested_at` is kept.
+- **Gate:** if `invalid_zip_prefix` hits 1% of rows, the run stops before writing (catches zips losing leading zeros upstream).
 
 A zero in the DQ table only means something if the rule is proven to catch bad values. Each run checks this before writing to silver.
 
 - **Known-bad-input test for `failed_timestamp_cast`:** before the silver write, the notebook runs the same `add_dq_columns` function on 5 test rows: one valid timestamp, an impossible date (`2017-13-45`), text (`not a date`), an empty string and a NULL. The test passes only if exactly the 3 malformed values are flagged. NULL is not flagged, because a missing date is not a failed cast. If the test fails, the notebook stops and nothing is written.
-- **Failure-rate gate for `failed_timestamp_cast`:** before the silver write, the notebook computes the share of rows flagged `failed_timestamp_cast`. If it is 1% or more (`gate = 0.01`), the run stops with the rate in the error message and nothing is written, so dashboards keep the last good data. Normal runs have 0% failures, so 1% leaves room for a few odd rows but still catches a format change, which would make almost every date fail. The gate checks this one rule only; other DQ rules flag rows but don't stop the run. Proven by setting the threshold to 0, which stops the run as expected.
+- **Failure-rate gate for `failed_timestamp_cast`:** before the silver write, the notebook computes the share of rows flagged `failed_timestamp_cast`. If it is 1% or more (`gate(df, "failed_timestamp_cast", 0.01)`), the run stops with the rate in the error message and nothing is written, so dashboards keep the last good data. Normal runs have 0% failures, so 1% leaves room for a few odd rows but still catches a format change, which would make almost every date fail. The gate checks this one rule only; other DQ rules flag rows but don't stop the run. Proven by setting the threshold to 0, which stops the run as expected.
 
 ### silver.order_items
 - Grain: one row per (`order_id`, `order_item_id`).
