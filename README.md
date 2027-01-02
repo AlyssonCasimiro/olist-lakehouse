@@ -32,6 +32,12 @@ Total rows: 99,441 · rows with at least one issue: 8
 
 Known limitation: `failed_timestamp_cast` covers all five date columns in one flag, so it doesn't say which column failed.
 
+#### Tests and gates
+
+A zero in the DQ table only means something if the rule is proven to catch bad values. Each run checks this before writing to silver.
+
+- **Known-bad-input test for `failed_timestamp_cast`:** before the silver write, the notebook runs the same `add_dq_columns` function on 5 test rows: one valid timestamp, an impossible date (`2017-13-45`), text (`not a date`), an empty string and a NULL. The test passes only if exactly the 3 malformed values are flagged. NULL is not flagged, because a missing date is not a failed cast. If the test fails, the notebook stops and nothing is written.
+
 ### silver.order_items
 - Grain: one row per (`order_id`, `order_item_id`).
 - Source: the cleaned Olist order_items table from bronze.
@@ -43,12 +49,14 @@ Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row br
 
 | Rule | What it checks | Failing rows | Action |
 |---|---|---:|---|
-| `non_positive_price` | If price is non positive | 0 | None |
+| `non_positive_price` | The value is zero or negative (<= 0) | 0 | None |
 | `negative_freight` | If freight is negative | 0 | None |
 | `orphan_order` | Items that can't match with a order | 0 | None |
 | `bad_time_stamp` | A date string is present but doesn't parse as `yyyy-MM-dd HH:mm:ss` | 0 | None |
 
 Total rows: 112,650 · rows with at least one issue: 0
+
+Zero freight: 383 items have `freight_value = 0`. These are kept as valid (free shipping) and not flagged; `negative_freight` only catches values below 0.
 
 ### silver.products
 - Grain: one row per `product_id`.
@@ -64,7 +72,9 @@ Rows are flagged in `dq_issues`, never dropped. Counts are per rule, so a row br
 | `missing_category` | Category is null | 610 | Kept and flagged |
 | `category_not_translated` | Category is not translated | 13 | Kept and flagged |
 | `failed_int_cast` | A value is present but doesn't cast as INT | 0 | Kept and flagged |
-| `non_positive_measure` | Measure has a negative | 4 | Kept and flagged |
+| `non_positive_measure` | Weight, length, height or width is 0 or below | 4 | Kept and flagged; all 4 are zero weights |
 | `missing_dimensions` | Dimension value is missing in bronze | 2 | Kept and flagged |
 
 Total rows: 32,951 · rows with at least one issue: 628
+
+Untranslated categories (13 rows): `pc_gamer` (X rows) and `portateis_cozinha_e_preparadores_de_alimentos` (Y rows) are missing from the translation file. The English name is left null and the row is flagged; a translation can be added to the reference table later without reprocessing products.
